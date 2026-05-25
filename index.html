@@ -1,0 +1,1720 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Abstract Factory Pattern Visualizer</title>
+    <!-- Google Fonts: Plus Jakarta Sans for UI, JetBrains Mono for Code, Ubuntu for Linux simulation -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ==========================================================================
+           1. ДИЗАЙН-СИСТЕМА И БАЗОВЫЕ СТИЛИ ДАШБОРДА (ПАНЕЛИ УПРАВЛЕНИЯ)
+           ========================================================================== */
+        :root {
+            --bg-base: #0b0f19;
+            --bg-sidebar: #111827;
+            --bg-card: rgba(31, 41, 55, 0.4);
+            --bg-card-hover: rgba(31, 41, 55, 0.6);
+            --border-color: rgba(75, 85, 99, 0.2);
+            --border-active: #3b82f6;
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            
+            --accent-gradient: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            --accent-glow: rgba(59, 130, 246, 0.35);
+            
+            /* Цветовые схемы логов */
+            --log-client: #3b82f6;
+            --log-factory: #a78bfa;
+            --log-product: #34d399;
+            --log-info: #fbbf24;
+            
+            /* Константы для симулируемых ОС */
+            --win-accent: #0078d4;
+            --mac-accent: #0071e3;
+            --linux-accent: #e95420;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* Сеточная разметка Dashboard */
+        .dashboard-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Левая панель: Панель управления */
+        .sidebar {
+            width: 420px;
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            overflow-y: auto;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        /* Шапка боковой панели */
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--accent-gradient);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px var(--accent-glow);
+        }
+
+        .logo-icon svg {
+            width: 20px;
+            height: 20px;
+            color: #fff;
+        }
+
+        .logo-text h1 {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-text span {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        /* Разделы и карточки */
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(12px);
+            transition: border-color 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: rgba(75, 85, 99, 0.4);
+        }
+
+        .card-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-title svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        /* Стильный Переключатель ОС (Tab Bar с анимацией слайдера) */
+        .os-selector {
+            position: relative;
+            display: flex;
+            background-color: rgba(17, 24, 39, 0.8);
+            border: 1px solid var(--border-color);
+            padding: 4px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            height: 48px;
+        }
+
+        .os-tab {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            z-index: 2;
+            transition: color 0.3s ease;
+        }
+
+        .os-tab svg {
+            width: 16px;
+            height: 16px;
+            transition: transform 0.2s ease;
+        }
+
+        .os-tab:hover {
+            color: var(--text-primary);
+        }
+
+        .os-tab:hover svg {
+            transform: scale(1.15);
+        }
+
+        .os-tab.active {
+            color: var(--text-primary);
+        }
+
+        /* Анимированный фоновый слайдер под активной вкладкой */
+        .tab-slider {
+            position: absolute;
+            height: 38px;
+            width: calc((100% - 8px) / 3);
+            background: rgba(59, 130, 246, 0.15);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 6px;
+            top: 4px;
+            left: 4px;
+            z-index: 1;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s, background-color 0.3s;
+        }
+
+        /* Кастомные рамки слайдера при разных ОС */
+        .os-selector[data-active-os="windows"] .tab-slider {
+            background: rgba(0, 120, 212, 0.15);
+            border-color: rgba(0, 120, 212, 0.5);
+        }
+        .os-selector[data-active-os="macos"] .tab-slider {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.25);
+            border-radius: 6px;
+        }
+        .os-selector[data-active-os="linux"] .tab-slider {
+            background: rgba(233, 84, 32, 0.15);
+            border-color: rgba(233, 84, 32, 0.5);
+        }
+
+        /* Панель кнопок управления */
+        .actions-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-action {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background: var(--accent-gradient);
+            border: none;
+            color: white;
+            box-shadow: 0 4px 14px var(--accent-glow);
+        }
+
+        .btn-primary:hover {
+            opacity: 0.95;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px var(--accent-glow);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--bg-card-hover);
+            border-color: var(--text-secondary);
+        }
+
+        /* Код-панель "Как это работает" */
+        .code-panel {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 250px;
+        }
+
+        .code-container {
+            background-color: rgba(10, 15, 30, 0.85);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 14px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            line-height: 1.5;
+            overflow-x: auto;
+            flex-grow: 1;
+        }
+
+        /* Подсветка синтаксиса в логе кода */
+        .code-keyword { color: #f92672; font-weight: 600; }
+        .code-class { color: #66d9ef; }
+        .code-string { color: #a6e22e; }
+        .code-comment { color: #75715e; font-style: italic; }
+        .code-method { color: #e6db74; }
+        .code-var { color: #f8f8f2; }
+
+        /* Правая панель: Рабочая область */
+        .main-workspace {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            position: relative;
+        }
+
+        /* Область превью с сеткой */
+        .viewport-canvas {
+            flex-grow: 1;
+            background-color: #0c111d;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 0);
+            background-size: 24px 24px;
+            position: relative;
+            overflow-y: auto;
+            padding: 40px;
+            display: flex;
+            flex-wrap: wrap;
+            align-content: flex-start;
+            gap: 30px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Текст-подсказка на заднем фоне */
+        .viewport-canvas::before {
+            content: "PREVIEW VIEWPORT";
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 10px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.15);
+            letter-spacing: 2px;
+            pointer-events: none;
+        }
+
+        /* Нижний Терминал Логов */
+        .terminal-panel {
+            height: 220px;
+            background-color: #080c14;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .terminal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            border-bottom: 1px solid rgba(75, 85, 99, 0.15);
+            background-color: rgba(17, 24, 39, 0.6);
+        }
+
+        .terminal-title {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .terminal-title span.pulse-dot {
+            width: 6px;
+            height: 6px;
+            background-color: #10b981;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 8px #10b981;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.9); opacity: 0.6; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(0.9); opacity: 0.6; }
+        }
+
+        .terminal-clear-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            transition: color 0.2s ease;
+        }
+
+        .terminal-clear-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .terminal-clear-btn svg {
+            width: 12px;
+            height: 12px;
+        }
+
+        .terminal-logs {
+            flex-grow: 1;
+            padding: 14px 20px;
+            overflow-y: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11.5px;
+            line-height: 1.6;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        /* Лог строки */
+        .log-line {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            animation: slideIn 0.2s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .log-time {
+            color: #556072;
+            flex-shrink: 0;
+            user-select: none;
+        }
+
+        .log-tag-client { color: var(--log-client); font-weight: 600; }
+        .log-tag-factory { color: var(--log-factory); font-weight: 600; }
+        .log-tag-product { color: var(--log-product); font-weight: 600; }
+        .log-tag-info { color: var(--log-info); }
+
+        /* ==========================================================================
+           2. СТИЛИЗАЦИЯ ИМИТИРУЕМЫХ ОКНО-ФРЕЙМОВ РАЗНЫХ ОС
+           ========================================================================== */
+        
+        /* Базовое Окно (Контейнер) */
+        .simulated-window {
+            width: 320px;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            transform: scale(0.96);
+            opacity: 0;
+            animation: windowSpawn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes windowSpawn {
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* Заголовки, контент и кнопки окон настраиваются динамически по классам ОС ниже */
+
+        /* ------------------------------------
+           WINDOWS 11 STYLE (.win-os)
+           ------------------------------------ */
+        .win-os {
+            background-color: #f3f3f3;
+            border: 1px solid #d2d2d2;
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            color: #1c1c1c;
+        }
+
+        .win-os .window-titlebar {
+            height: 38px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 12px;
+            background: #ffffff;
+            border-bottom: 1px solid #e5e5e5;
+            border-top-left-radius: 7px;
+            border-top-right-radius: 7px;
+            user-select: none;
+        }
+
+        .win-os .window-title {
+            font-size: 12px;
+            color: #5f5f5f;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .win-os .window-title::before {
+            content: "";
+            width: 14px;
+            height: 14px;
+            display: inline-block;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%230078d4'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z'/%3E%3C/svg%3E") no-repeat center;
+            background-size: contain;
+        }
+
+        .win-os .window-controls {
+            display: flex;
+            margin-right: -12px;
+        }
+
+        .win-os .win-btn {
+            width: 46px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.15s;
+        }
+
+        .win-os .win-btn svg {
+            width: 10px;
+            height: 10px;
+            color: #1c1c1c;
+            stroke: #1c1c1c;
+            stroke-width: 1;
+        }
+
+        .win-os .win-btn:hover {
+            background-color: #e5e5e5;
+        }
+
+        .win-os .win-btn.close:hover {
+            background-color: #e81123;
+        }
+
+        .win-os .win-btn.close:hover svg {
+            color: #ffffff;
+            stroke: #ffffff;
+        }
+
+        .win-os .window-body {
+            padding: 20px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* ------------------------------------
+           MACOS STYLE (.mac-os)
+           ------------------------------------ */
+        .mac-os {
+            background: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 12px;
+            box-shadow: 0 25px 55px rgba(0, 0, 0, 0.22);
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+            color: #1d1d1f;
+        }
+
+        .mac-os .window-titlebar {
+            height: 42px;
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+            position: relative;
+            background: rgba(232, 232, 232, 0.4);
+            border-top-left-radius: 11px;
+            border-top-right-radius: 11px;
+            user-select: none;
+        }
+
+        .mac-os .window-title {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 13px;
+            font-weight: 600;
+            color: #48484a;
+        }
+
+        .mac-os .window-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mac-os .mac-btn {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 0.5px solid rgba(0, 0, 0, 0.08);
+            cursor: pointer;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mac-os .mac-btn.close { background-color: #ff5f56; }
+        .mac-os .mac-btn.minimize { background-color: #ffbd2e; }
+        .mac-os .mac-btn.maximize { background-color: #27c93f; }
+
+        .mac-os .mac-btn::after {
+            content: "";
+            font-size: 7px;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.15s ease;
+            position: absolute;
+        }
+
+        .mac-os .window-titlebar:hover .mac-btn::after {
+            opacity: 0.6;
+        }
+
+        .mac-os .mac-btn.close::after { content: "×"; top: -1px; left: 3px; }
+        .mac-os .mac-btn.minimize::after { content: "−"; top: -2px; left: 2px; }
+        .mac-os .mac-btn.maximize::after { content: "+"; top: -2px; left: 2px; font-size: 6px; }
+
+        .mac-os .window-body {
+            padding: 20px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* ------------------------------------
+           LINUX/UBUNTU STYLE (.linux-os)
+           ------------------------------------ */
+        .linux-os {
+            background-color: #2d0922; /* Темно-баклажановый */
+            border: 1px solid #4a1936;
+            border-radius: 8px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.35);
+            font-family: 'Ubuntu', sans-serif;
+            color: #ffffff;
+        }
+
+        .linux-os .window-titlebar {
+            height: 38px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 12px;
+            background: #3d3c38; /* Ubuntu Dark Titlebar */
+            border-bottom: 1px solid #1a1a18;
+            border-top-left-radius: 7px;
+            border-top-right-radius: 7px;
+            user-select: none;
+        }
+
+        .linux-os .window-title {
+            font-size: 13px;
+            font-weight: 500;
+            color: #dfdbd2;
+        }
+
+        .linux-os .window-controls {
+            display: flex;
+            gap: 6px;
+        }
+
+        .linux-os .linux-btn {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background-color: #4f4e4a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.15s;
+            color: #dfdbd2;
+            font-size: 10px;
+            font-weight: bold;
+            line-height: 1;
+        }
+
+        .linux-os .linux-btn:hover {
+            background-color: #63615c;
+        }
+
+        .linux-os .linux-btn.close:hover {
+            background-color: #e95420; /* Оранжевый акцент Ubuntu */
+        }
+
+        .linux-os .window-body {
+            padding: 20px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background-color: #2c001e; /* Насыщенный фиолетовый Ubuntu */
+            border-bottom-left-radius: 7px;
+            border-bottom-right-radius: 7px;
+        }
+
+        /* Общие контейнеры элементов внутри окна */
+        .window-content-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            opacity: 0.9;
+        }
+
+        .linux-os .window-content-title {
+            color: #dfdbd2;
+        }
+
+        .win-os .window-content-title {
+            color: #202020;
+        }
+
+        .mac-os .window-content-title {
+            color: #1d1d1f;
+        }
+
+        .controls-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .actions-group {
+            margin-top: auto;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        /* ==========================================================================
+           3. КОНКРЕТНЫЕ ПРОДУКТЫ (ЭЛЕМЕНТЫ GUI СТИЛЕЙ)
+           ========================================================================== */
+
+        /* ------------------------------------
+           Windows Кнопки и Чекбоксы
+           ------------------------------------ */
+        .win-button {
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 14px;
+            color: #202020;
+            background: #ffffff;
+            border: 1px solid #cccccc;
+            border-bottom-color: #a6a6a6;
+            border-radius: 4px;
+            padding: 6px 18px;
+            min-width: 90px;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            outline: none;
+        }
+
+        .win-button:hover {
+            background: #f5f5f5;
+            border-color: #a6a6a6;
+        }
+
+        .win-button:active {
+            background: #f0f0f0;
+            transform: scale(0.98);
+        }
+
+        .win-button-primary {
+            color: #ffffff;
+            background: #0078d4;
+            border: 1px solid #0078d4;
+            border-bottom-color: #005a9e;
+        }
+
+        .win-button-primary:hover {
+            background: #106ebe;
+            border-color: #106ebe;
+        }
+
+        .win-button-primary:active {
+            background: #005a9e;
+            border-color: #005a9e;
+        }
+
+        /* Windows Чекбокс */
+        .win-checkbox-container {
+            display: inline-flex;
+            align-items: center;
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 14px;
+            color: #202020;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+        }
+
+        .win-checkbox-container input {
+            position: absolute;
+            opacity: 0;
+            cursor: pointer;
+            height: 0;
+            width: 0;
+        }
+
+        .win-checkmark {
+            height: 16px;
+            width: 16px;
+            border: 1px solid #7a7a7a;
+            border-radius: 3px;
+            background-color: #ffffff;
+            margin-right: 10px;
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s ease;
+        }
+
+        .win-checkbox-container:hover input ~ .win-checkmark {
+            border-color: #0078d4;
+            background-color: #f5f5f5;
+        }
+
+        .win-checkbox-container input:checked ~ .win-checkmark {
+            background-color: #0078d4;
+            border-color: #0078d4;
+        }
+
+        .win-checkmark::after {
+            content: "";
+            position: absolute;
+            display: none;
+            width: 3.5px;
+            height: 7.5px;
+            border: solid white;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg) translate(-0.5px, -1px);
+        }
+
+        .win-checkbox-container input:checked ~ .win-checkmark::after {
+            display: block;
+        }
+
+        /* ------------------------------------
+           macOS Кнопки и Чекбоксы
+           ------------------------------------ */
+        .mac-button {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+            font-size: 13px;
+            color: #1d1d1f;
+            background: linear-gradient(180deg, #ffffff 0%, #f5f5f7 100%);
+            border: 0.5px solid rgba(0, 0, 0, 0.15);
+            border-radius: 6px;
+            padding: 5px 16px;
+            min-width: 80px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+            outline: none;
+        }
+
+        .mac-button:hover {
+            background: linear-gradient(180deg, #fafafa 0%, #eeeeee 100%);
+        }
+
+        .mac-button:active {
+            background: #e5e5e7;
+            transform: scale(0.97);
+        }
+
+        .mac-button-primary {
+            color: #ffffff;
+            background: linear-gradient(180deg, #0077ff 0%, #0066ee 100%);
+            border: 0.5px solid #0055cc;
+            box-shadow: 0 1px 2px rgba(0, 85, 221, 0.15);
+        }
+
+        .mac-button-primary:hover {
+            background: linear-gradient(180deg, #1a85ff 0%, #0077ff 100%);
+        }
+
+        .mac-button-primary:active {
+            background: #0055cc;
+        }
+
+        /* macOS Чекбокс */
+        .mac-checkbox-container {
+            display: inline-flex;
+            align-items: center;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+            font-size: 13px;
+            color: #1d1d1f;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+        }
+
+        .mac-checkbox-container input {
+            position: absolute;
+            opacity: 0;
+            cursor: pointer;
+            height: 0;
+            width: 0;
+        }
+
+        .mac-checkmark {
+            height: 14px;
+            width: 14px;
+            border: 0.5px solid rgba(0, 0, 0, 0.22);
+            border-radius: 3.5px;
+            background-color: #ffffff;
+            margin-right: 9px;
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.05);
+            transition: all 0.12s ease;
+        }
+
+        .mac-checkbox-container:hover input ~ .mac-checkmark {
+            border-color: rgba(0, 0, 0, 0.35);
+        }
+
+        .mac-checkbox-container input:checked ~ .mac-checkmark {
+            background: linear-gradient(180deg, #0077ff 0%, #0066ee 100%);
+            border-color: #0055cc;
+            box-shadow: 0 1px 2px rgba(0, 85, 221, 0.15);
+        }
+
+        .mac-checkmark::after {
+            content: "";
+            position: absolute;
+            display: none;
+            width: 3px;
+            height: 6.5px;
+            border: solid white;
+            border-width: 0 1.6px 1.6px 0;
+            transform: rotate(45deg) translate(-0.5px, -0.8px);
+        }
+
+        .mac-checkbox-container input:checked ~ .mac-checkmark::after {
+            display: block;
+        }
+
+        /* ------------------------------------
+           Linux/Ubuntu Кнопки и Чекбоксы
+           ------------------------------------ */
+        .linux-button {
+            font-family: 'Ubuntu', sans-serif;
+            font-size: 13px;
+            color: #ffffff;
+            background: #3e3d39;
+            border: 1px solid #1a1a18;
+            border-radius: 5px;
+            padding: 6px 18px;
+            min-width: 85px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            outline: none;
+        }
+
+        .linux-button:hover {
+            background: #4a4944;
+            border-color: #111;
+        }
+
+        .linux-button:active {
+            background: #2f2e2a;
+            transform: translateY(1px);
+        }
+
+        .linux-button-primary {
+            background: #e95420; /* Теплый оранжевый Ubuntu */
+            border-color: #cf4010;
+        }
+
+        .linux-button-primary:hover {
+            background: #f16532;
+        }
+
+        .linux-button-primary:active {
+            background: #cd4413;
+        }
+
+        /* Linux Чекбокс */
+        .linux-checkbox-container {
+            display: inline-flex;
+            align-items: center;
+            font-family: 'Ubuntu', sans-serif;
+            font-size: 13px;
+            color: #dfdbd2;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+        }
+
+        .linux-checkbox-container input {
+            position: absolute;
+            opacity: 0;
+            cursor: pointer;
+            height: 0;
+            width: 0;
+        }
+
+        .linux-checkmark {
+            height: 16px;
+            width: 16px;
+            border: 1px solid #1c1b18;
+            border-radius: 3px;
+            background-color: #484742;
+            margin-right: 9px;
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.12s ease;
+        }
+
+        .linux-checkbox-container:hover input ~ .linux-checkmark {
+            background-color: #55544e;
+        }
+
+        .linux-checkbox-container input:checked ~ .linux-checkmark {
+            background-color: #e95420;
+            border-color: #cf4010;
+        }
+
+        .linux-checkmark::after {
+            content: "";
+            position: absolute;
+            display: none;
+            width: 3.5px;
+            height: 7.5px;
+            border: solid white;
+            border-width: 0 1.8px 1.8px 0;
+            transform: rotate(45deg) translate(-0.8px, -1px);
+        }
+
+        .linux-checkbox-container input:checked ~ .linux-checkmark::after {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-container">
+        <!-- ==========================================================================
+             ЛЕВАЯ ПАНЕЛЬ: КОНТРОЛЛЕРЫ
+             ========================================================================== -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div class="logo-text">
+                    <h1>Abstract Factory</h1>
+                    <span>Pattern Visualizer</span>
+                </div>
+            </div>
+
+            <!-- Карточка: Выбор ОС -->
+            <div class="card">
+                <div class="card-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M9 3v18M3 9h18" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    Выберите стиль ОС (Фабрику)
+                </div>
+                
+                <div class="os-selector" id="os-selector-container" data-active-os="windows">
+                    <div class="tab-slider" id="tab-indicator"></div>
+                    <button class="os-tab active" onclick="switchOS('windows', 0)">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M0 3.449L9.75 2.1v9.45H0V3.449zM0 12.45h9.75v9.45L0 20.551v-8.1zM11.25 1.9L24 0v11.55H11.25V1.9zm0 10.55H24v11.55l-12.75-1.9V12.45z"/>
+                        </svg>
+                        Windows
+                    </button>
+                    <button class="os-tab" onclick="switchOS('macos', 1)">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 4.17c.66-.81 1.11-1.93.99-3.06-1 .04-2.2.67-2.92 1.49-.62.71-1.16 1.85-1.02 2.96 1.1.09 2.23-.55 2.95-1.39z"/>
+                        </svg>
+                        macOS
+                    </button>
+                    <button class="os-tab" onclick="switchOS('linux', 2)">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm0 2c5.523 0 10 4.477 10 10s-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2zm0 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm0 4.5c-1.38 0-2.5 1.12-2.5 2.5s1.12 2.5 2.5 2.5 2.5-1.12 2.5-2.5-1.12-2.5-2.5-2.5zm-5.5 1a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm11 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/>
+                        </svg>
+                        Ubuntu
+                    </button>
+                </div>
+            </div>
+
+            <!-- Карточка: Действия -->
+            <div class="card">
+                <div class="card-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 5v14M5 12h14" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    Генерация компонентов
+                </div>
+                <div class="actions-panel">
+                    <button class="btn-action btn-primary" onclick="generateRandomWindow()">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <path d="M12 5v14M5 12h14" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Сгенерировать случайное окно
+                    </button>
+                    <button class="btn-action btn-secondary" onclick="clearSubWindows()">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Очистить дочерние окна
+                    </button>
+                </div>
+            </div>
+
+            <!-- Карточка: Интерактивный код (Как это работает) -->
+            <div class="card code-panel">
+                <div class="card-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M16 18l6-6-6-6M8 6L2 12l6 6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    Как это работает в коде
+                </div>
+                <pre class="code-container"><code id="code-snippet-box"></code></pre>
+            </div>
+        </aside>
+
+        <!-- ==========================================================================
+             ПРАВАЯ ПАНЕЛЬ: ЭКРАН ИМИТАЦИИ И ТЕРМИНАЛ
+             ========================================================================== -->
+        <main class="main-workspace">
+            <!-- Зона Canvas для рендеринга виртуальных окон -->
+            <div class="viewport-canvas" id="canvas">
+                
+                <!-- Основное Симулируемое Окно -->
+                <div class="simulated-window win-os" id="main-simulated-window">
+                    <div class="window-titlebar">
+                        <span class="window-title" id="main-window-title">Панель управления</span>
+                        <div class="window-controls" id="main-window-controls">
+                            <!-- Кнопки управления будут заменены JS под текущую ОС -->
+                        </div>
+                    </div>
+                    <div class="window-body" id="main-window-body">
+                        <!-- Сюда сгенерированные фабрикой элементы будут добавлены через Application -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Панель интерактивного лога (Терминал) -->
+            <section class="terminal-panel">
+                <div class="terminal-header">
+                    <div class="terminal-title">
+                        <span class="pulse-dot"></span>
+                        Логи выполнения паттерна (Client & Factories)
+                    </div>
+                    <button class="terminal-clear-btn" onclick="clearLogs()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Очистить логи
+                    </button>
+                </div>
+                <div class="terminal-logs" id="logs-container">
+                    <!-- Записи логов добавляются динамически через JS -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ==========================================================================
+         4. РЕАЛИЗАЦИЯ ШАБЛОНА ПРОЕКТИРОВАНИЯ И ИНТЕРАКТИВА
+         ========================================================================== -->
+    <script>
+        /* --------------------------------------------------------------------------
+           АБСТРАКТНАЯ ФАБРИКА И ПРОДУКТЫ (Определения классов)
+           -------------------------------------------------------------------------- */
+
+        // Абстрактная Фабрика (GUIFactory)
+        class GUIFactory {
+            createButton(label, isPrimary = false) {
+                throw new Error("Метод createButton() должен быть реализован!");
+            }
+            createCheckbox(label, checked = false) {
+                throw new Error("Метод createCheckbox() должен быть реализован!");
+            }
+        }
+
+        // Абстрактные продукты
+        class Button {
+            constructor(label, isPrimary) {
+                this.label = label;
+                this.isPrimary = isPrimary;
+            }
+            render() {
+                throw new Error("Метод render() кнопки должен быть реализован!");
+            }
+        }
+
+        class Checkbox {
+            constructor(label, checked) {
+                this.label = label;
+                this.checked = checked;
+            }
+            render() {
+                throw new Error("Метод render() чекбокса должен быть реализован!");
+            }
+        }
+
+        /* --------------------------------------------------------------------------
+           КОНКРЕТНЫЕ ПРОДУКТЫ ДЛЯ WINDOWS
+           -------------------------------------------------------------------------- */
+        class WindowsButton extends Button {
+            render() {
+                const btn = document.createElement("button");
+                btn.className = `win-button ${this.isPrimary ? 'win-button-primary' : ''}`;
+                btn.innerText = this.label;
+                btn.addEventListener("click", () => {
+                    logMessage(`[WindowsButton]: Нажата кнопка "${this.label}"`, "product");
+                });
+                return btn;
+            }
+        }
+
+        class WindowsCheckbox extends Checkbox {
+            render() {
+                const labelElement = document.createElement("label");
+                labelElement.className = "win-checkbox-container";
+                
+                const input = document.createElement("input");
+                input.type = "checkbox";
+                input.checked = this.checked;
+                
+                const checkmark = document.createElement("span");
+                checkmark.className = "win-checkmark";
+                
+                const labelText = document.createTextNode(this.label);
+                
+                labelElement.appendChild(input);
+                labelElement.appendChild(checkmark);
+                labelElement.appendChild(labelText);
+                
+                input.addEventListener("change", (e) => {
+                    this.checked = e.target.checked;
+                    logMessage(`[WindowsCheckbox]: Чекбокс "${this.label}" изменен на state=${this.checked}`, "product");
+                });
+                
+                return labelElement;
+            }
+        }
+
+        /* --------------------------------------------------------------------------
+           КОНКРЕТНЫЕ ПРОДУКТЫ ДЛЯ MACOS
+           -------------------------------------------------------------------------- */
+        class MacOSButton extends Button {
+            render() {
+                const btn = document.createElement("button");
+                btn.className = `mac-button ${this.isPrimary ? 'mac-button-primary' : ''}`;
+                btn.innerText = this.label;
+                btn.addEventListener("click", () => {
+                    logMessage(`[MacOSButton]: Нажата кнопка "${this.label}"`, "product");
+                });
+                return btn;
+            }
+        }
+
+        class MacOSCheckbox extends Checkbox {
+            render() {
+                const labelElement = document.createElement("label");
+                labelElement.className = "mac-checkbox-container";
+                
+                const input = document.createElement("input");
+                input.type = "checkbox";
+                input.checked = this.checked;
+                
+                const checkmark = document.createElement("span");
+                checkmark.className = "mac-checkmark";
+                
+                const labelText = document.createTextNode(this.label);
+                
+                labelElement.appendChild(input);
+                labelElement.appendChild(checkmark);
+                labelElement.appendChild(labelText);
+                
+                input.addEventListener("change", (e) => {
+                    this.checked = e.target.checked;
+                    logMessage(`[MacOSCheckbox]: Чекбокс "${this.label}" изменен на state=${this.checked}`, "product");
+                });
+                
+                return labelElement;
+            }
+        }
+
+        /* --------------------------------------------------------------------------
+           КОНКРЕТНЫЕ ПРОДУКТЫ ДЛЯ LINUX/UBUNTU
+           -------------------------------------------------------------------------- */
+        class LinuxButton extends Button {
+            render() {
+                const btn = document.createElement("button");
+                btn.className = `linux-button ${this.isPrimary ? 'linux-button-primary' : ''}`;
+                btn.innerText = this.label;
+                btn.addEventListener("click", () => {
+                    logMessage(`[LinuxButton]: Нажата кнопка "${this.label}"`, "product");
+                });
+                return btn;
+            }
+        }
+
+        class LinuxCheckbox extends Checkbox {
+            render() {
+                const labelElement = document.createElement("label");
+                labelElement.className = "linux-checkbox-container";
+                
+                const input = document.createElement("input");
+                input.type = "checkbox";
+                input.checked = this.checked;
+                
+                const checkmark = document.createElement("span");
+                checkmark.className = "linux-checkmark";
+                
+                const labelText = document.createTextNode(this.label);
+                
+                labelElement.appendChild(input);
+                labelElement.appendChild(checkmark);
+                labelElement.appendChild(labelText);
+                
+                input.addEventListener("change", (e) => {
+                    this.checked = e.target.checked;
+                    logMessage(`[LinuxCheckbox]: Чекбокс "${this.label}" изменен на state=${this.checked}`, "product");
+                });
+                
+                return labelElement;
+            }
+        }
+
+
+        /* --------------------------------------------------------------------------
+           КОНКРЕТНЫЕ ФАБРИКИ (CONCRETE FACTORIES)
+           -------------------------------------------------------------------------- */
+        class WindowsFactory extends GUIFactory {
+            createButton(label, isPrimary = false) {
+                logMessage(`[WindowsFactory]: Создание WindowsButton ("${label}")`, "factory");
+                return new WindowsButton(label, isPrimary);
+            }
+            createCheckbox(label, checked = false) {
+                logMessage(`[WindowsFactory]: Создание WindowsCheckbox ("${label}", checked=${checked})`, "factory");
+                return new WindowsCheckbox(label, checked);
+            }
+        }
+
+        class MacOSFactory extends GUIFactory {
+            createButton(label, isPrimary = false) {
+                logMessage(`[MacOSFactory]: Создание MacOSButton ("${label}")`, "factory");
+                return new MacOSButton(label, isPrimary);
+            }
+            createCheckbox(label, checked = false) {
+                logMessage(`[MacOSFactory]: Создание MacOSCheckbox ("${label}", checked=${checked})`, "factory");
+                return new MacOSCheckbox(label, checked);
+            }
+        }
+
+        class LinuxFactory extends GUIFactory {
+            createButton(label, isPrimary = false) {
+                logMessage(`[LinuxFactory]: Создание LinuxButton ("${label}")`, "factory");
+                return new LinuxButton(label, isPrimary);
+            }
+            createCheckbox(label, checked = false) {
+                logMessage(`[LinuxFactory]: Создание LinuxCheckbox ("${label}", checked=${checked})`, "factory");
+                return new LinuxCheckbox(label, checked);
+            }
+        }
+
+        /* --------------------------------------------------------------------------
+           КЛИЕНТСКИЙ КОД (APPLICATION ORCHESTRATOR)
+           -------------------------------------------------------------------------- */
+        class Application {
+            constructor(factory) {
+                this.factory = factory;
+                logMessage(`[Application]: Инициализирован с фабрикой ${factory.constructor.name}`, "client");
+            }
+
+            // Настройка фабрики «на лету»
+            setFactory(factory) {
+                this.factory = factory;
+                logMessage(`[Application]: Смена фабрики на ${factory.constructor.name}`, "client");
+            }
+
+            // Метод создания базового UI-набора
+            buildMainWindow(container) {
+                container.innerHTML = "";
+                
+                // Создание заголовка контента
+                const header = document.createElement("div");
+                header.className = "window-content-title";
+                header.innerText = "Настройки системы";
+                container.appendChild(header);
+
+                // Клиентский код создает элементы ЧЕРЕЗ АБСТРАКТНЫЕ МЕТОДЫ ФАБРИКИ.
+                // Приложение понятия не имеет, какие именно конкретные классы создаются (Windows, Mac или Linux).
+                const checkbox1 = this.factory.createCheckbox("Включить анимации", true);
+                const checkbox2 = this.factory.createCheckbox("Темный режим", false);
+                const buttonSave = this.factory.createButton("Сохранить", true);
+
+                // Обертка для инпутов
+                const formGroup = document.createElement("div");
+                formGroup.className = "controls-group";
+                formGroup.appendChild(checkbox1.render());
+                formGroup.appendChild(checkbox2.render());
+                container.appendChild(formGroup);
+
+                // Обертка для кнопок
+                const actionsGroup = document.createElement("div");
+                actionsGroup.className = "actions-group";
+                actionsGroup.appendChild(buttonSave.render());
+                container.appendChild(actionsGroup);
+                
+                logMessage(`[Application]: GUI компоненты успешно сгенерированы!`, "client");
+            }
+
+            // Метод генерации случайного окна с элементами
+            buildSubWindow(container, title) {
+                const subWindow = document.createElement("div");
+                
+                // Классы для стилей рамы окна
+                let osClass = "win-os";
+                if (this.factory instanceof WindowsFactory) osClass = "win-os";
+                else if (this.factory instanceof MacOSFactory) osClass = "mac-os";
+                else if (this.factory instanceof LinuxFactory) osClass = "linux-os";
+
+                subWindow.className = `simulated-window sub-window ${osClass}`;
+                
+                // Рама заголовка
+                const titlebar = document.createElement("div");
+                titlebar.className = "window-titlebar";
+                
+                const titleSpan = document.createElement("span");
+                titleSpan.className = "window-title";
+                titleSpan.innerText = title;
+                
+                // Блок управления окном
+                const controlsDiv = document.createElement("div");
+                controlsDiv.className = "window-controls";
+                
+                // Дочерние кнопки закрытия в зависимости от ОС
+                if (this.factory instanceof WindowsFactory) {
+                    controlsDiv.innerHTML = `
+                        <div class="win-btn"><svg viewBox="0 0 10 10" fill="none"><path d="M0 5h10" stroke="currentColor"/></svg></div>
+                        <div class="win-btn"><svg viewBox="0 0 10 10" fill="none"><rect x="1" y="1" width="8" height="8" stroke="currentColor"/></svg></div>
+                        <div class="win-btn close" onclick="this.closest('.sub-window').remove()"><svg viewBox="0 0 10 10" fill="none"><path d="M1 1l8 8M9 1L1 9" stroke="currentColor"/></svg></div>
+                    `;
+                } else if (this.factory instanceof MacOSFactory) {
+                    controlsDiv.innerHTML = `
+                        <div class="mac-btn close" onclick="this.closest('.sub-window').remove()"></div>
+                        <div class="mac-btn minimize"></div>
+                        <div class="mac-btn maximize"></div>
+                    `;
+                } else if (this.factory instanceof LinuxFactory) {
+                    controlsDiv.innerHTML = `
+                        <div class="linux-btn minimize">−</div>
+                        <div class="linux-btn maximize">□</div>
+                        <div class="linux-btn close" onclick="this.closest('.sub-window').remove()">×</div>
+                    `;
+                }
+                
+                // Сборка заголовка
+                if (this.factory instanceof MacOSFactory) {
+                    // В macOS кнопки слева, заголовок по центру
+                    titlebar.appendChild(controlsDiv);
+                    titlebar.appendChild(titleSpan);
+                } else {
+                    // В Windows и Linux кнопки справа
+                    titlebar.appendChild(titleSpan);
+                    titlebar.appendChild(controlsDiv);
+                }
+                
+                subWindow.appendChild(titlebar);
+
+                // Тело окна
+                const body = document.createElement("div");
+                body.className = "window-body";
+                
+                const bodyTitle = document.createElement("div");
+                bodyTitle.className = "window-content-title";
+                bodyTitle.innerText = "Действие системы";
+                body.appendChild(bodyTitle);
+
+                // Продукты
+                const randCb = this.factory.createCheckbox("Подтвердить операцию", Math.random() > 0.5);
+                const randBtnOk = this.factory.createButton("ОК", true);
+                const randBtnCancel = this.factory.createButton("Отмена", false);
+
+                const formGroup = document.createElement("div");
+                formGroup.className = "controls-group";
+                formGroup.appendChild(randCb.render());
+                body.appendChild(formGroup);
+
+                const actionsGroup = document.createElement("div");
+                actionsGroup.className = "actions-group";
+                actionsGroup.appendChild(randBtnCancel.render());
+                actionsGroup.appendChild(randBtnOk.render());
+                body.appendChild(actionsGroup);
+
+                subWindow.appendChild(body);
+                container.appendChild(subWindow);
+            }
+        }
+
+        /* --------------------------------------------------------------------------
+           UI ОРКЕСТРАЦИЯ И СЕРВИСНЫЕ ФУНКЦИИ ИНТЕРФЕЙСА
+           -------------------------------------------------------------------------- */
+        
+        let currentApp = null;
+        let activeOs = "windows";
+        
+        // Массив случайных названий окон
+        const windowTitles = [
+            "Подтверждение удаления",
+            "Загрузка файлов",
+            "Свойства системы",
+            "Предупреждение брандмауэра",
+            "Уведомление безопасности",
+            "Параметры печати",
+            "Обновление ПО"
+        ];
+
+        // Инициализация при старте страницы
+        window.addEventListener("DOMContentLoaded", () => {
+            logMessage("[System]: Веб-приложение запущено. Ожидание инициализации...", "info");
+            
+            // Инициализация по умолчанию (Windows)
+            const defaultFactory = new WindowsFactory();
+            currentApp = new Application(defaultFactory);
+            
+            renderDashboard();
+            updateCodeSnippet("windows");
+        });
+
+        // Функция рендеринга активного главного окна
+        function renderDashboard() {
+            const mainWindow = document.getElementById("main-simulated-window");
+            const titleSpan = document.getElementById("main-window-title");
+            const controlsDiv = document.getElementById("main-window-controls");
+            const bodyDiv = document.getElementById("main-window-body");
+            
+            // Сброс старых классов
+            mainWindow.className = "simulated-window";
+            
+            // Очистка управления окном
+            controlsDiv.innerHTML = "";
+            
+            // Установка стилей рамы и заголовков в соответствии с активной ОС
+            if (activeOs === "windows") {
+                mainWindow.classList.add("win-os");
+                titleSpan.innerText = "Панель управления";
+                controlsDiv.innerHTML = `
+                    <div class="win-btn"><svg viewBox="0 0 10 10" fill="none"><path d="M0 5h10" stroke="currentColor"/></svg></div>
+                    <div class="win-btn"><svg viewBox="0 0 10 10" fill="none"><rect x="1" y="1" width="8" height="8" stroke="currentColor"/></svg></div>
+                    <div class="win-btn close" onclick="logMessage('[Windows Titlebar]: Нажата кнопка закрытия', 'info')"><svg viewBox="0 0 10 10" fill="none"><path d="M1 1l8 8M9 1L1 9" stroke="currentColor"/></svg></div>
+                `;
+                // macOS кнопки слева, Windows кнопки справа. Расположение через flex в CSS
+            } else if (activeOs === "macos") {
+                mainWindow.classList.add("mac-os");
+                titleSpan.innerText = "Системные настройки";
+                controlsDiv.innerHTML = `
+                    <div class="mac-btn close" onclick="logMessage('[macOS Titlebar]: Нажата кнопка закрытия', 'info')"></div>
+                    <div class="mac-btn minimize"></div>
+                    <div class="mac-btn maximize"></div>
+                `;
+            } else if (activeOs === "linux") {
+                mainWindow.classList.add("linux-os");
+                titleSpan.innerText = "Параметры системы";
+                controlsDiv.innerHTML = `
+                    <div class="linux-btn minimize">−</div>
+                    <div class="linux-btn maximize">□</div>
+                    <div class="linux-btn close" onclick="logMessage('[Ubuntu Titlebar]: Нажата кнопка закрытия', 'info')">×</div>
+                `;
+            }
+
+            // Вызываем клиентский код для генерации содержимого
+            currentApp.buildMainWindow(bodyDiv);
+        }
+
+        // Переключение стилей ОС (Фабрики)
+        function switchOS(os, index) {
+            if (os === activeOs) return;
+            
+            activeOs = os;
+            
+            // 1. Анимация переключателя
+            const container = document.getElementById("os-selector-container");
+            container.setAttribute("data-active-os", os);
+            
+            const tabs = document.querySelectorAll(".os-tab");
+            tabs.forEach(tab => tab.classList.remove("active"));
+            tabs[index].classList.add("active");
+            
+            const indicator = document.getElementById("tab-indicator");
+            indicator.style.transform = `translateX(${index * 100}%)`;
+
+            // 2. Инициализация соответствующей фабрики
+            let factory;
+            if (os === "windows") {
+                factory = new WindowsFactory();
+            } else if (os === "macos") {
+                factory = new MacOSFactory();
+            } else if (os === "linux") {
+                factory = new LinuxFactory();
+            }
+            
+            // 3. Передача фабрики в клиентское приложение
+            currentApp.setFactory(factory);
+            
+            // 4. Очистка дочерних окон при смене фабрики
+            clearSubWindows(true);
+            
+            // 5. Полная перерисовка интерфейса
+            renderDashboard();
+            
+            // 6. Обновление кода в левой панели
+            updateCodeSnippet(os);
+        }
+
+        // Генерация случайного окна
+        function generateRandomWindow() {
+            const canvas = document.getElementById("canvas");
+            const randomTitle = windowTitles[Math.floor(Math.random() * windowTitles.length)] + ` #${Math.floor(Math.random() * 90 + 10)}`;
+            
+            // Вызов генератора через клиент
+            currentApp.buildSubWindow(canvas, randomTitle);
+        }
+
+        // Очистка всех дочерних окон
+        function clearSubWindows(silent = false) {
+            const subWindows = document.querySelectorAll(".sub-window");
+            subWindows.forEach(win => win.remove());
+            if (!silent) {
+                logMessage("[Application]: Все дочерние окна удалены.", "client");
+            }
+        }
+
+        // Логгер в терминал
+        function logMessage(text, type = "info") {
+            const container = document.getElementById("logs-container");
+            const now = new Date();
+            const timeStr = now.toTimeString().split(' ')[0] + '.' + String(now.getMilliseconds()).padStart(3, '0');
+            
+            const logLine = document.createElement("div");
+            logLine.className = "log-line";
+            
+            let tagHTML = "";
+            if (type === "client") tagHTML = `<span class="log-tag-client">[Client]</span>`;
+            else if (type === "factory") tagHTML = `<span class="log-tag-factory">[Factory]</span>`;
+            else if (type === "product") tagHTML = `<span class="log-tag-product">[Product]</span>`;
+            else tagHTML = `<span class="log-tag-info">[System]</span>`;
+            
+            logLine.innerHTML = `
+                <span class="log-time">[${timeStr}]</span>
+                ${tagHTML}
+                <span class="log-text">${text}</span>
+            `;
+            
+            container.appendChild(logLine);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Очистить логи в терминале
+        function clearLogs() {
+            const container = document.getElementById("logs-container");
+            container.innerHTML = "";
+            logMessage("[Terminal]: Логи очищены.", "info");
+        }
+
+        // Обновление подсветки синтаксиса в панели кода
+        function updateCodeSnippet(os) {
+            const box = document.getElementById("code-snippet-box");
+            let factoryClass = "WindowsFactory";
+            let buttonClass = "WindowsButton";
+            let checkboxClass = "WindowsCheckbox";
+
+            if (os === "macos") {
+                factoryClass = "MacOSFactory";
+                buttonClass = "MacOSButton";
+                checkboxClass = "MacOSCheckbox";
+            } else if (os === "linux") {
+                factoryClass = "LinuxFactory";
+                buttonClass = "LinuxButton";
+                checkboxClass = "LinuxCheckbox";
+            }
+
+            box.innerHTML = `
+<span class="code-comment">// 1. Конкретная фабрика для ${os.toUpperCase()}</span>
+<span class="code-keyword">const</span> <span class="code-var">factory</span> = <span class="code-keyword">new</span> <span class="code-class">${factoryClass}</span>();
+
+<span class="code-comment">// 2. Клиент принимает фабрику</span>
+<span class="code-keyword">const</span> <span class="code-var">app</span> = <span class="code-keyword">new</span> <span class="code-class">Application</span>(<span class="code-var">factory</span>);
+
+<span class="code-comment">// 3. Создаем продукты через фабрику</span>
+<span class="code-comment">// Клиент не знает про ${buttonClass}</span>
+<span class="code-keyword">const</span> <span class="code-var">btn</span> = <span class="code-var">factory</span>.<span class="code-method">createButton</span>(<span class="code-string">"Сохранить"</span>);
+<span class="code-comment">// -> Возвращает новый ${buttonClass}</span>
+
+<span class="code-keyword">const</span> <span class="code-var">cb</span> = <span class="code-var">factory</span>.<span class="code-method">createCheckbox</span>(<span class="code-string">"Режим"</span>);
+<span class="code-comment">// -> Возвращает новый ${checkboxClass}</span>
+
+<span class="code-comment">// 4. Отрисовка элементов в DOM</span>
+<span class="code-var">container</span>.<span class="code-method">appendChild</span>(<span class="code-var">btn</span>.<span class="code-method">render</span>());
+`;
+        }
+    </script>
+</body>
+</html>
